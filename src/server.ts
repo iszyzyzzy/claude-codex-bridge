@@ -8,10 +8,21 @@ import manifest from "../package.json" with { type: "json" };
 import { AppServer } from "./app-server.ts";
 import { backgroundWait } from "./background.ts";
 import { Bridge } from "./bridge.ts";
+import { readSession } from "./read-session.ts";
 
 const id = z.string().min(1);
 const text = z.string().min(1).max(100_000);
 const definitions = {
+  codex_read_session: {
+    description:
+      "Read a local Codex thread transcript by ID, including active and archived threads, without attaching or taking a write lock. Pass nextCursor to continue or tail. Set includeTools for tool calls and outputs. Text is capped at 20000 characters per record.",
+    schema: z.object({
+      threadId: z.uuid(),
+      cursor: z.number().int().nonnegative().default(0),
+      limit: z.number().int().min(1).max(100).default(20),
+      includeTools: z.boolean().default(false),
+    }),
+  },
   codex_models: {
     description:
       "List available Codex models. Pass nextCursor as cursor for another page.",
@@ -104,6 +115,9 @@ export function createServer(rpc = new AppServer(), progressMs = 1_000) {
   server.setRequestHandler(ListToolsRequestSchema, async () => ({
     tools: Object.entries(definitions).map(([name, definition]) => ({
       name,
+      ...(name === "codex_read_session"
+        ? { annotations: { readOnlyHint: true, openWorldHint: false } }
+        : {}),
       description:
         agy && name === "codex_start"
           ? definition.description.split("Only terminal")[0] + guidance
@@ -118,6 +132,11 @@ export function createServer(rpc = new AppServer(), progressMs = 1_000) {
       let result: object;
       const args = params.arguments ?? {};
       switch (params.name) {
+        case "codex_read_session":
+          result = await readSession(
+            definitions.codex_read_session.schema.parse(args),
+          );
+          break;
         case "codex_models":
           result = await bridge.models(
             definitions.codex_models.schema.parse(args).cursor,

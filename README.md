@@ -204,6 +204,7 @@ process open until the result arrives. The task directory must be writable and r
 | `codex_start` | Start an independent task in an absolute project directory. |
 | `codex_message` | Send an instruction during a turn, or start the next turn. |
 | `codex_stop` | Interrupt the current turn. |
+| `codex_read_session` | Read a local transcript by thread ID, including an active or archived thread. Continue with `nextCursor`; use `includeTools` to include tool records. |
 | `codex_resume` | Reopen a saved Codex thread. |
 | `codex_answer` | Answer a structured question from Codex. |
 | `codex_status` | Read status, pending questions, and the latest answer. |
